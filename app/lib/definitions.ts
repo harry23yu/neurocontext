@@ -4,7 +4,7 @@ const EMAIL_SHAPE_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
 
 function isAllowedEmailDomain(email: string): boolean {
-  return email.endsWith("@gmail.com") || email.endsWith(".edu");
+  return email.endsWith("@gmail.com");
 }
 
 export const SignupSchema = z.object({
@@ -13,7 +13,7 @@ export const SignupSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(EMAIL_SHAPE_REGEX, "Enter a valid email address.")
-    .refine(isAllowedEmailDomain, "Only gmail.com or .edu email addresses are allowed."),
+    .refine(isAllowedEmailDomain, "Only gmail.com email addresses are allowed."),
   password: z
     .string()
     .regex(

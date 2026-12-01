@@ -25,7 +25,7 @@ export default function Privacy() {
         <section>
           <h2 style={sectionHeading}>Information I collect</h2>
           <p style={bodyText}>
-            <strong>Account information.</strong> If you sign up, I collect your email address, which must be a gmail.com or .edu address. I store your password only as a one-way hash, never in plain text. I also store a hashed version of your email verification code, when it was sent and verified, and your plan and history settings.
+            <strong>Account information.</strong> If you sign up, I collect your email address, which must be a gmail.com address. I store your password only as a one-way hash, never in plain text. I also store a hashed version of your email verification code, when it was sent and verified, and your plan and history settings.
           </p>
           <p style={{ ...bodyText, marginTop: "0.75rem" }}>
             <strong>Text you submit.</strong> When you paste text, add optional context, or upload a PDF, I process that content to generate explanations, summaries, and key points. For PDFs, I extract the text on my server and then discard the file itself.

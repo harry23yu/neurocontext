@@ -31,7 +31,7 @@ export default function Terms() {
         <section>
           <h2 style={sectionHeading}>Accounts</h2>
           <p style={bodyText}>
-            Accounts require a gmail.com or .edu email address and a verified email. You are responsible for keeping your password secure and for all activity on your account. Provide accurate information, and do not create accounts for other people without their permission.
+            Accounts require a gmail.com email address and a verified email. You are responsible for keeping your password secure and for all activity on your account. Provide accurate information, and do not create accounts for other people without their permission.
           </p>
         </section>
 

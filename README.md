@@ -18,9 +18,9 @@ Live at [neurocontext-chi.vercel.app](https://neurocontext-chi.vercel.app/).
 
 ## What It Does
 
-- **Paste short text** (up to 500 characters): each example of implicit language like idioms, sarcasm, or social cues is explained in plain terms.
-- **Paste longer text with context** (501–5,000 characters): the same explanations, plus a summary and key points. You can add a note about where the text is from.
-- **Upload a PDF** (up to 5,000 characters of text and 100 KB): the same output as longer text.
+- **Paste short text** (up to 1,000 characters): each example of implicit language like idioms, sarcasm, or social cues is explained in plain terms.
+- **Paste longer text with context** (up to 10,000 characters): the same explanations, plus a summary and key points. You can add a note about where the text is from.
+- **Upload a PDF** (up to 10,000 characters of text and 500 KB): the same output as longer text.
 
 ## Plans and Credits
 
@@ -31,7 +31,7 @@ Live at [neurocontext-chi.vercel.app](https://neurocontext-chi.vercel.app/).
 | Silver | $9/month | 100 | 30 days |
 | Gold | $16/month | 200 | Unlimited |
 
-Credits reset every Monday at 12:00 a.m. Pacific Time. Visitors without an account are limited by both a per-browser count and a per-IP-address count, so clearing cookies or using a private window doesn't reset the limit. Sign-up is limited to gmail.com and .edu addresses, and each account needs a verified email.
+Credits reset every Monday at 12:00 a.m. Pacific Time. Visitors without an account are limited by both a per-browser count and a per-IP-address count, so clearing cookies or using a private window doesn't reset the limit. Sign-up is limited to gmail.com addresses, and each account needs a verified email.
 
 Paid plans are monthly subscriptions billed through Stripe. Upgrades take effect immediately, prorated. Downgrades and cancellations take effect at the end of the billing period. Deleting an account is permanent.
 
@@ -65,14 +65,14 @@ Paid plans are monthly subscriptions billed through Stripe. Upgrades take effect
 - FAQ
 - History
 - Privacy policy and terms
+- Sign-up and email verification
 
 **Next**
-- Sign-up and email verification (see Status section)
 - Chrome extension that explains highlighted text on any web page, using the same credits and saving results to the website
 
 ## Status
 
-🚀 Live. The explainer, visitor use, and paid-plan checkout are working. New account sign-up is not yet complete: verification codes are sent from Resend's shared test address, which only delivers to the Resend account owner, so new users can't receive their code. This is fixed by verifying neurocontext.app in Resend and switching the sender to an address on that domain.
+🚀 Live. The explainer, visitor use, account sign-up, and paid-plan checkout are working. Verification codes are sent from an address on neurocontext.app, which is verified in Resend. Sign-up is limited to gmail.com addresses, because some university mail systems were blocking the verification codes.
 
 ## Author
 
