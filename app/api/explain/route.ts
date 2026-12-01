@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { requireCredit, CreditsExhaustedError } from "@/app/lib/credits";
+import { maxCharsForMode } from "@/app/lib/limits";
 
 const client = new Anthropic();
 
@@ -44,6 +45,14 @@ export async function POST(request: Request) {
     return Response.json({ error: "Missing or empty 'text' field" }, { status: 400 });
   }
 
+  const maxChars = maxCharsForMode(mode);
+  if (text.length > maxChars) {
+    return Response.json(
+      { error: `Text can't be longer than ${maxChars.toLocaleString("en-US")} characters.` },
+      { status: 400 },
+    );
+  }
+
   const cost = mode === "context" || mode === "pdf" ? 0 : 1;
   let refundCredit = async () => {};
   try {
@@ -71,7 +80,7 @@ export async function POST(request: Request) {
   try {
     response = await client.messages.create({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 2000,
+      max_tokens: 4000,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: userMessage }],
     });

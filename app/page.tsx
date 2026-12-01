@@ -91,7 +91,7 @@ export default function LandingFull() {
               Quick phrases or sentences. Get instant explanations for idioms, sarcasm, and social cues.
             </p>
             <p style={{ color: "var(--color-muted)", fontSize: "0.875rem", marginTop: "1rem" }}>
-              Up to 500 characters
+              Up to 1,000 characters
             </p>
           </div>
           <div style={{
@@ -105,7 +105,7 @@ export default function LandingFull() {
               Longer texts with source context. Get summary, key points, and implicit language breakdown.
             </p>
             <p style={{ color: "var(--color-muted)", fontSize: "0.875rem", marginTop: "1rem" }}>
-              501–5,000 characters
+              Up to 10,000 characters
             </p>
           </div>
           <div style={{
@@ -119,7 +119,7 @@ export default function LandingFull() {
               Full documents. Get auto-generated summaries, key points, and implicit language analysis.
             </p>
             <p style={{ color: "var(--color-muted)", fontSize: "0.875rem", marginTop: "1rem" }}>
-              Up to 5,000 characters or 100 KB
+              Up to 10,000 characters or 500 KB
             </p>
           </div>
         </div>

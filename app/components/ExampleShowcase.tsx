@@ -9,7 +9,7 @@ const examples = [
     width: 1728,
     height: 1164,
     title: "Paste your text or upload a PDF.",
-    description: `This example shows the "Paste longer text with context" mode (up to 5,000 characters, with an optional note about where it's from).`,
+    description: `This example shows the "Paste longer text with context" mode (up to 10,000 characters, with an optional note about where it's from).`,
     alt: "NeuroContext input box with an excerpt from To Kill a Mockingbird Chapter 1 pasted in, a context field reading \"To Kill a Mockingbird Chapter 1,\" and an Analyze button",
   },
   {

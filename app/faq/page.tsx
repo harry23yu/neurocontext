@@ -20,7 +20,7 @@ const faqs: { question: string; answer: ReactNode }[] = [
   {
     question: "What are the text and PDF limits?",
     answer:
-      "Paste short text: up to 500 characters. Paste longer text with context: 501 to 5,000 characters. PDF: up to 5,000 characters of text and 100 KB in file size.",
+      "Paste short text: up to 1,000 characters. Paste longer text with context: up to 10,000 characters. PDF: up to 10,000 characters of text and 500 KB in file size.",
   },
   {
     question: "How do credits work?",

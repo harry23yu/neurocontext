@@ -1,6 +1,5 @@
 import { PDFParse } from "pdf-parse";
-
-const MAX_PDF_SIZE_BYTES = 1 * 102400;
+import { PDF_MAX_BYTES, PDF_MAX_CHARS } from "@/app/lib/limits";
 
 export async function POST(request: Request) {
   const formData = await request.formData();
@@ -14,8 +13,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "File must be a PDF" }, { status: 400 });
   }
 
-  if (file.size > MAX_PDF_SIZE_BYTES) {
-    return Response.json({ error: "PDF must be 100 KB or smaller" }, { status: 400 });
+  if (file.size > PDF_MAX_BYTES) {
+    return Response.json({ error: "PDF must be 500 KB or smaller" }, { status: 400 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -23,6 +22,12 @@ export async function POST(request: Request) {
 
   try {
     const result = await parser.getText();
+    if (result.text.length > PDF_MAX_CHARS) {
+      return Response.json(
+        { error: `PDF text can't be longer than ${PDF_MAX_CHARS.toLocaleString("en-US")} characters.` },
+        { status: 400 },
+      );
+    }
     return Response.json({ text: result.text });
   } finally {
     await parser.destroy();

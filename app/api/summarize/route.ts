@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { requireCredit, CreditsExhaustedError } from "@/app/lib/credits";
+import { maxCharsForMode } from "@/app/lib/limits";
 
 const client = new Anthropic();
 
@@ -13,10 +14,18 @@ Given a passage, respond ONLY with JSON matching this shape, no other text. Do n
 }`;
 
 export async function POST(request: Request) {
-  const { text, context } = await request.json();
+  const { text, context, mode } = await request.json();
 
   if (typeof text !== "string" || !text.trim()) {
     return Response.json({ error: "Missing or empty 'text' field" }, { status: 400 });
+  }
+
+  const maxChars = maxCharsForMode(mode);
+  if (text.length > maxChars) {
+    return Response.json(
+      { error: `Text can't be longer than ${maxChars.toLocaleString("en-US")} characters.` },
+      { status: 400 },
+    );
   }
 
   let refundCredit = async () => {};

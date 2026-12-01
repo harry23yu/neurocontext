@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import styles from "../page.module.css";
+import { CONTEXT_MAX_CHARS, PDF_MAX_BYTES, TEXT_MAX_CHARS } from "@/app/lib/limits";
 
 type Explanation = {
   phrase: string;
@@ -13,9 +14,6 @@ type Summary = {
   summary: string;
   keyPoints: string[];
 };
-
-const MAX_PDF_CHAR_COUNT = 5000;
-const MAX_PDF_SIZE_BYTES = 1 * 102400;
 
 function saveHistory(payload: {
   mode: "text" | "context" | "pdf";
@@ -125,8 +123,8 @@ export default function Home() {
       return;
     }
 
-    if (file.size > MAX_PDF_SIZE_BYTES) {
-      setPdfError("PDF must be 100 KB or smaller.");
+    if (file.size > PDF_MAX_BYTES) {
+      setPdfError("PDF must be 500 KB or smaller.");
       e.target.value = "";
       return;
     }
@@ -155,10 +153,6 @@ export default function Home() {
 
       if (!pdfRes.ok) {
         throw new Error(pdfData.error || "Something went wrong");
-      }
-
-      if (pdfData.text.length > MAX_PDF_CHAR_COUNT) {
-        throw new Error(`PDF exceeds 5,000 character limit (${pdfData.text.length} characters).`);
       }
 
       const summarizeRes = await fetch("/api/summarize", {
@@ -245,8 +239,8 @@ export default function Home() {
     setContextSubmitted(false);
 
     try {
-      if (contextText.length < 501 || contextText.length > 5000) {
-        throw new Error(`Text must be between 501 and 5,000 characters (${contextText.length} characters).`);
+      if (contextText.length > CONTEXT_MAX_CHARS) {
+        throw new Error(`Text can't be longer than ${CONTEXT_MAX_CHARS.toLocaleString("en-US")} characters (${contextText.length} characters).`);
       }
 
       const summarizeRes = await fetch("/api/summarize", {
@@ -326,10 +320,10 @@ export default function Home() {
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={8}
-            maxLength={500}
-            placeholder="Paste text containing idioms, sarcasm, or social cues (up to 500 characters)..."
+            maxLength={TEXT_MAX_CHARS}
+            placeholder="Paste text containing idioms, sarcasm, or social cues (up to 1,000 characters)..."
           />
-          <div className={styles.charCount}>{text.length}/500 characters</div>
+          <div className={styles.charCount}>{text.length}/{TEXT_MAX_CHARS.toLocaleString("en-US")} characters</div>
           <div className={styles.buttonGroup}>
             <button type="submit" className={`${styles.button} ${styles.submitButton}`} disabled={loading || !text.trim()}>
               Explain
@@ -348,10 +342,10 @@ export default function Home() {
             value={contextText}
             onChange={(e) => setContextText(e.target.value)}
             rows={8}
-            maxLength={5000}
-            placeholder="Paste longer text with context (501-5,000 characters)..."
+            maxLength={CONTEXT_MAX_CHARS}
+            placeholder="Paste longer text with context (up to 10,000 characters)..."
           />
-          <div className={styles.charCount}>{contextText.length}/5,000 characters</div>
+          <div className={styles.charCount}>{contextText.length}/{CONTEXT_MAX_CHARS.toLocaleString("en-US")} characters</div>
           <input
             type="text"
             className={styles.contextInput}
@@ -379,7 +373,7 @@ export default function Home() {
             </label>
             <span>{pdfFile?.name || "No file chosen"}</span>
           </div>
-          <div className={styles.sizeHint}>PDF can&apos;t exceed 5,000 characters or 100 KB.</div>
+          <div className={styles.sizeHint}>PDF can&apos;t exceed 10,000 characters or 500 KB.</div>
           {pdfError && (
             <p className={styles.error}>
               {pdfError}
