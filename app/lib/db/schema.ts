@@ -102,3 +102,19 @@ export const savedHistory = pgTable("saved_history", {
     .notNull()
     .defaultNow(),
 });
+
+// Long-lived tokens the Chrome extension sends as "Authorization: Bearer <token>".
+// Only the SHA-256 hash is stored, never the raw token.
+export const apiTokens = pgTable("api_tokens", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  label: text("label").notNull().default("Chrome extension"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+});
