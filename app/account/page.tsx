@@ -5,6 +5,7 @@ import { subscriptions } from "@/app/lib/db/schema";
 import { getUser } from "@/app/lib/dal";
 import AccountActions from "./AccountActions";
 import BillingSection from "./BillingSection";
+import ExtensionConnect from "./ExtensionConnect";
 
 export default async function AccountPage() {
   const user = await getUser();
@@ -42,6 +43,9 @@ export default async function AccountPage() {
             : null
         }
       />
+      <div style={{ marginTop: "1.5rem" }}>
+        <ExtensionConnect />
+      </div>
       <div style={{ marginTop: "1.5rem" }}>
         <AccountActions />
       </div>
