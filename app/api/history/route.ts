@@ -1,7 +1,16 @@
 import { verifySession } from "@/app/lib/dal";
+import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
 import { saveHistoryEntry } from "@/app/lib/history";
 
+export function OPTIONS(request: Request) {
+  return extensionPreflight(request);
+}
+
 export async function POST(request: Request) {
+  return withExtensionCors(request, await handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const session = await verifySession();
   if (!session) {
     return Response.json({ error: "Not signed in" }, { status: 401 });

@@ -1,7 +1,16 @@
 import { PDFParse } from "pdf-parse";
+import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
 import { PDF_MAX_BYTES, PDF_MAX_CHARS } from "@/app/lib/limits";
 
+export function OPTIONS(request: Request) {
+  return extensionPreflight(request);
+}
+
 export async function POST(request: Request) {
+  return withExtensionCors(request, await handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const formData = await request.formData();
   const file = formData.get("file");
 

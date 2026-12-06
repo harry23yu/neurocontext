@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
 import { requireCredit, CreditsExhaustedError } from "@/app/lib/credits";
 import { maxCharsForMode } from "@/app/lib/limits";
 
@@ -38,7 +39,15 @@ CRITICAL: Only use these exact type values: "idiom", "slang", "sarcasm", "figura
 
 If there is no implicit language in the text, return { "explanations": [] }.`;
 
+export function OPTIONS(request: Request) {
+  return extensionPreflight(request);
+}
+
 export async function POST(request: Request) {
+  return withExtensionCors(request, await handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const { text, context, mode } = await request.json();
 
   if (typeof text !== "string" || !text.trim()) {

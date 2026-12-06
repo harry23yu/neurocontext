@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
 import { requireCredit, CreditsExhaustedError } from "@/app/lib/credits";
 import { maxCharsForMode } from "@/app/lib/limits";
 
@@ -13,7 +14,15 @@ Given a passage, respond ONLY with JSON matching this shape, no other text. Do n
   "keyPoints": ["a key point from the passage", "another key point", ...]
 }`;
 
+export function OPTIONS(request: Request) {
+  return extensionPreflight(request);
+}
+
 export async function POST(request: Request) {
+  return withExtensionCors(request, await handlePost(request));
+}
+
+async function handlePost(request: Request) {
   const { text, context, mode } = await request.json();
 
   if (typeof text !== "string" || !text.trim()) {
