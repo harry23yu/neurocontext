@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "NeuroContext (dev)",
+  "version": "0.1.0",
+  "description": "Explain idioms, slang, and implicit language in plain, literal terms.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "http://localhost:3000/*",
+    "https://neurocontext.app/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
