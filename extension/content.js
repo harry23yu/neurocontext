@@ -1,0 +1,203 @@
+// Shows a "NeuroContext" button when text is highlighted on a page, and opens a panel to analyze it.
+(() => {
+  if (window.__neurocontextLoaded) return;
+  window.__neurocontextLoaded = true;
+
+  // Match the website's limits. The server enforces them too.
+  const TEXT_MAX = 1000;
+  const CONTEXT_MAX = 10000;
+  const PDF_MAX_BYTES = 500 * 1024;
+
+  const host = document.createElement("div");
+  document.documentElement.appendChild(host);
+  const root = host.attachShadow({ mode: "open" });
+  root.innerHTML = `
+    <style>
+      button, input, textarea { font: inherit; }
+      .trigger {
+        position: fixed; z-index: 2147483647; padding: 4px 10px; border: none; border-radius: 999px;
+        background: #2a6; color: #fff; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+      }
+      .panel {
+        position: fixed; top: 16px; right: 16px; z-index: 2147483647; width: 340px; max-height: 80vh;
+        overflow: auto; box-sizing: border-box; padding: 12px; background: #111; color: #eee;
+        border: 1px solid #333; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.4);
+        font-family: system-ui, sans-serif; font-size: 14px;
+      }
+      .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+      .close { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; }
+      .modes { display: flex; gap: 6px; margin-bottom: 8px; }
+      .mode { flex: 1; padding: 6px; background: #1c1c1c; color: #ccc; border: 1px solid #333; border-radius: 4px; cursor: pointer; font-size: 12px; }
+      .mode.active { background: #2a6; color: #fff; border-color: #2a6; }
+      input, textarea {
+        width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 6px; background: #1c1c1c;
+        color: #eee; border: 1px solid #333; border-radius: 4px;
+      }
+      textarea { min-height: 90px; }
+      .analyze { width: 100%; padding: 8px; background: #2a6; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+      .analyze:disabled { opacity: .6; cursor: default; }
+      .status { color: #f88; margin-top: 8px; font-size: 13px; }
+      .item { margin-top: 8px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
+      [hidden] { display: none !important; }
+    </style>
+    <button class="trigger" hidden>NeuroContext</button>
+    <div class="panel" hidden>
+      <div class="header">
+        <strong>NeuroContext</strong>
+        <button class="close" aria-label="Close">×</button>
+      </div>
+      <div class="modes">
+        <button class="mode active" data-mode="text">Selected text</button>
+        <button class="mode" data-mode="context">With context</button>
+        <button class="mode" data-mode="pdf">Upload PDF</button>
+      </div>
+      <div class="text-area">
+        <textarea class="text" placeholder="Text to explain"></textarea>
+      </div>
+      <div class="context-area" hidden>
+        <input class="context" placeholder="Where is this from? (for example, a news article)" />
+      </div>
+      <div class="pdf-area" hidden>
+        <input class="file" type="file" accept="application/pdf" />
+      </div>
+      <button class="analyze">Analyze</button>
+      <div class="status"></div>
+      <div class="results"></div>
+    </div>
+  `;
+
+  const trigger = root.querySelector(".trigger");
+  const panel = root.querySelector(".panel");
+  const textEl = root.querySelector(".text");
+  const contextEl = root.querySelector(".context");
+  const fileEl = root.querySelector(".file");
+  const analyzeButton = root.querySelector(".analyze");
+  const statusEl = root.querySelector(".status");
+  const resultsEl = root.querySelector(".results");
+  const textArea = root.querySelector(".text-area");
+  const contextArea = root.querySelector(".context-area");
+  const pdfArea = root.querySelector(".pdf-area");
+  const modeButtons = root.querySelectorAll(".mode");
+
+  let mode = "text";
+  let selectedText = "";
+
+  function escapeHtml(value) {
+    return String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;");
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function setMode(newMode) {
+    mode = newMode;
+    modeButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === newMode));
+    textArea.hidden = newMode === "pdf";
+    contextArea.hidden = newMode !== "context";
+    pdfArea.hidden = newMode !== "pdf";
+    statusEl.textContent = "";
+    resultsEl.innerHTML = "";
+  }
+
+  function showStatus(message) {
+    statusEl.textContent = message;
+    resultsEl.innerHTML = "";
+  }
+
+  function renderResults(explanations) {
+    statusEl.textContent = "";
+    if (!explanations || explanations.length === 0) {
+      resultsEl.textContent = "No implicit language found.";
+      return;
+    }
+    resultsEl.innerHTML = explanations
+      .map(
+        (item) =>
+          `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
+      )
+      .join("");
+  }
+
+  function openPanel(text) {
+    textEl.value = text;
+    setMode("text");
+    panel.hidden = false;
+    trigger.hidden = true;
+  }
+
+  function updateTrigger() {
+    const selection = window.getSelection();
+    const text = selection && !selection.isCollapsed ? selection.toString().trim() : "";
+    if (!text) {
+      trigger.hidden = true;
+      return;
+    }
+    const rect = selection.getRangeAt(0).getBoundingClientRect();
+    selectedText = text;
+    trigger.style.left = `${Math.max(8, rect.left)}px`;
+    trigger.style.top = `${rect.bottom + 6}px`;
+    trigger.hidden = false;
+  }
+
+  async function analyze() {
+    statusEl.textContent = "";
+    resultsEl.innerHTML = "";
+
+    const payload = { type: "analyze", mode };
+    if (mode === "pdf") {
+      const file = fileEl.files[0];
+      if (!file) return showStatus("Choose a PDF first.");
+      if (file.size > PDF_MAX_BYTES) return showStatus("PDF must be 500 KB or smaller.");
+      payload.pdfName = file.name;
+      payload.pdfBase64 = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
+    } else {
+      const text = textEl.value.trim();
+      if (!text) return showStatus("Add some text first.");
+      const max = mode === "context" ? CONTEXT_MAX : TEXT_MAX;
+      if (text.length > max) {
+        return showStatus(`Text can't be longer than ${max.toLocaleString("en-US")} characters in this mode.`);
+      }
+      payload.text = text;
+      if (mode === "context") {
+        const context = contextEl.value.trim();
+        if (!context) return showStatus("Add where this text is from.");
+        payload.context = context;
+      }
+    }
+
+    analyzeButton.disabled = true;
+    analyzeButton.textContent = "Analyzing...";
+    try {
+      const response = await chrome.runtime.sendMessage(payload);
+      if (!response?.ok) return showStatus(response?.error ?? "Something went wrong.");
+      renderResults(response.explanations);
+    } catch {
+      showStatus("Couldn't reach the extension. Reload it and try again.");
+    } finally {
+      analyzeButton.disabled = false;
+      analyzeButton.textContent = "Analyze";
+    }
+  }
+
+  trigger.addEventListener("click", () => openPanel(selectedText));
+  root.querySelector(".close").addEventListener("click", () => {
+    panel.hidden = true;
+  });
+  modeButtons.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+  analyzeButton.addEventListener("click", analyze);
+
+  // Ignore clicks inside our own UI, so using the panel doesn't hide the button.
+  document.addEventListener("mouseup", (event) => {
+    if (host.contains(event.target)) return;
+    setTimeout(updateTrigger, 0);
+  });
+})();
