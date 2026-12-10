@@ -1,9 +1,12 @@
-// The popup is the fallback for typing or pasting text. Requests go through the background worker,
+// The popup handles pasted text and PDFs. Requests go through the background worker,
 // which handles saving history and the same modes as the highlight panel.
 
 const tokenInput = document.getElementById("token");
 const textInput = document.getElementById("text");
 const explainButton = document.getElementById("explain");
+const analyzeTabPdfButton = document.getElementById("analyze-tab-pdf");
+const pdfFileInput = document.getElementById("pdf-file");
+const analyzeUploadButton = document.getElementById("analyze-upload");
 const errorBox = document.getElementById("error");
 const resultBox = document.getElementById("result");
 
@@ -19,6 +22,39 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;");
 }
 
+function renderResults(items) {
+  if (!items || items.length === 0) {
+    resultBox.textContent = "No implicit language found.";
+    return;
+  }
+  resultBox.innerHTML = items
+    .map(
+      (item) =>
+        `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
+    )
+    .join("");
+}
+
+// Sends a request to the background worker and shows the result, with the button disabled meanwhile.
+async function runAnalysis(button, message) {
+  errorBox.textContent = "";
+  resultBox.innerHTML = "";
+
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = "Analyzing...";
+  try {
+    const response = await chrome.runtime.sendMessage(message);
+    if (!response?.ok) return showError(response?.error ?? "Something went wrong.");
+    renderResults(response.explanations);
+  } catch {
+    showError("Couldn't reach the extension. Reload it and try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
 chrome.storage.local.get("token").then(({ token }) => {
   if (token) tokenInput.value = token;
 });
@@ -28,34 +64,33 @@ document.getElementById("saveToken").addEventListener("click", async () => {
   errorBox.textContent = "Token saved.";
 });
 
-explainButton.addEventListener("click", async () => {
-  errorBox.textContent = "";
-  resultBox.innerHTML = "";
-
+explainButton.addEventListener("click", () => {
   const text = textInput.value.trim();
   if (!text) return showError("Paste some text first.");
+  return runAnalysis(explainButton, { type: "analyze", mode: "text", text });
+});
 
-  explainButton.disabled = true;
-  explainButton.textContent = "Explaining...";
-  try {
-    const response = await chrome.runtime.sendMessage({ type: "analyze", mode: "text", text });
-    if (!response?.ok) return showError(response?.error ?? "Something went wrong.");
+analyzeTabPdfButton.addEventListener("click", async () => {
+  // Needs the tab's URL. Chrome grants it to the popup when the extension is clicked.
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.url) return showError("Couldn't read this tab's address. Use Upload PDF instead.");
+  return runAnalysis(analyzeTabPdfButton, { type: "analyzePdfUrl", url: tab.url });
+});
 
-    const items = response.explanations ?? [];
-    if (items.length === 0) {
-      resultBox.textContent = "No implicit language found.";
-      return;
-    }
-    resultBox.innerHTML = items
-      .map(
-        (item) =>
-          `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
-      )
-      .join("");
-  } catch {
-    showError("Couldn't reach the extension. Reload it and try again.");
-  } finally {
-    explainButton.disabled = false;
-    explainButton.textContent = "Explain";
+analyzeUploadButton.addEventListener("click", async () => {
+  const file = pdfFileInput.files[0];
+  if (!file) return showError("Choose a PDF first.");
+  if (file.size > 500 * 1024) return showError("PDF must be 500 KB or smaller.");
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   }
+  return runAnalysis(analyzeUploadButton, {
+    type: "analyze",
+    mode: "pdf",
+    pdfName: file.name,
+    pdfBase64: btoa(binary),
+  });
 });

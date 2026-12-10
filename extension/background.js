@@ -88,10 +88,45 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
   return { explanations: explained.explanations };
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== "analyze") return false;
+const PDF_MAX_BYTES = 500 * 1024;
 
-  analyze(message)
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+// Downloads the PDF open in the active tab and analyzes it. Needs the activeTab permission,
+// which Chrome grants when the user clicks the extension icon.
+async function analyzePdfUrl(url) {
+  if (!/^https?:\/\//i.test(url || "")) {
+    throw new Error("Open a PDF on a web page first.");
+  }
+
+  const downloadError = "Couldn't download this PDF. Download it and use Upload PDF instead.";
+  let res;
+  try {
+    res = await fetch(url);
+  } catch {
+    throw new Error(downloadError);
+  }
+  if (!res.ok) throw new Error(downloadError);
+
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.length > PDF_MAX_BYTES) throw new Error("PDF must be 500 KB or smaller.");
+
+  const pdfName = url.split("?")[0].split("/").pop() || "document.pdf";
+  return analyze({ mode: "pdf", pdfBase64: bytesToBase64(bytes), pdfName });
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.type !== "analyze" && message?.type !== "analyzePdfUrl") return false;
+
+  const run = message.type === "analyze" ? analyze(message) : analyzePdfUrl(message.url);
+  run
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((err) =>
       sendResponse({
