@@ -117,7 +117,7 @@ async function getIpOwnerId(): Promise<string | null> {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-async function getWeeklyUsed(ownerType: "anon" | "ip", ownerId: string): Promise<number> {
+async function getWeeklyUsed(ownerType: "user" | "anon" | "ip", ownerId: string): Promise<number> {
   const rows = await db.execute<{ used: number }>(sql`
     SELECT used FROM credit_usage
     WHERE owner_type = ${ownerType} AND owner_id = ${ownerId} AND week_start = ${getWeekStart(new Date())}
@@ -139,6 +139,17 @@ async function getAnonStatus() {
 // Credits an anonymous visitor can actually use: the lower of the cookie and IP limits.
 export async function getAnonRemaining(): Promise<number> {
   return (await getAnonStatus()).remaining;
+}
+
+// The same numbers the website header shows, for signed-in and anonymous visitors.
+export async function getCreditStatus(): Promise<{ remaining: number; limit: number; anonymous: boolean }> {
+  const user = await getUser();
+  if (user) {
+    const limit = getPlanLimits(user.plan).creditLimit;
+    const used = await getWeeklyUsed("user", user.id);
+    return { remaining: Math.max(0, limit - used), limit, anonymous: false };
+  }
+  return { remaining: await getAnonRemaining(), limit: ANON_WEEKLY_LIMIT, anonymous: true };
 }
 
 // Charges credits and returns a function that gives them back, for use when the

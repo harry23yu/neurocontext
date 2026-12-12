@@ -36,6 +36,10 @@
       textarea { min-height: 90px; }
       .analyze { width: 100%; padding: 8px; background: #2a6; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
       .analyze:disabled { opacity: .6; cursor: default; }
+      .meter { margin-bottom: 10px; }
+      .bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+      .fill { height: 100%; background: #4dd0c4; }
+      .meter-text { font-size: 12px; color: #aaa; margin-top: 4px; }
       .status { color: #f88; margin-top: 8px; font-size: 13px; }
       .item { margin-top: 8px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
       [hidden] { display: none !important; }
@@ -45,6 +49,10 @@
       <div class="header">
         <strong>NeuroContext</strong>
         <button class="close" aria-label="Close">×</button>
+      </div>
+      <div class="meter" hidden>
+        <div class="bar"><div class="fill"></div></div>
+        <div class="meter-text"></div>
       </div>
       <div class="modes">
         <button class="mode active" data-mode="text">Selected text</button>
@@ -78,9 +86,21 @@
   const contextArea = root.querySelector(".context-area");
   const pdfArea = root.querySelector(".pdf-area");
   const modeButtons = root.querySelectorAll(".mode");
+  const meterEl = root.querySelector(".meter");
+  const meterFill = root.querySelector(".fill");
+  const meterText = root.querySelector(".meter-text");
 
   let mode = "text";
   let selectedText = "";
+
+  // Shows "N credits of M remaining", the same as the website header.
+  function renderMeter(credits) {
+    if (!credits) return;
+    const { remaining, limit } = credits;
+    meterEl.hidden = false;
+    meterFill.style.width = `${limit > 0 ? (remaining / limit) * 100 : 0}%`;
+    meterText.textContent = `${remaining} credits of ${limit} remaining`;
+  }
 
   function escapeHtml(value) {
     return String(value)
@@ -132,6 +152,10 @@
     setMode("text");
     panel.hidden = false;
     trigger.hidden = true;
+    chrome.runtime
+      .sendMessage({ type: "credits" })
+      .then((response) => renderMeter(response?.credits))
+      .catch(() => {});
   }
 
   function updateTrigger() {
@@ -180,6 +204,7 @@
       const response = await chrome.runtime.sendMessage(payload);
       if (!response?.ok) return showStatus(response?.error ?? "Something went wrong.");
       renderResults(response.explanations);
+      renderMeter(response.credits);
     } catch {
       showStatus("Couldn't reach the extension. Reload it and try again.");
     } finally {

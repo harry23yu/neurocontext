@@ -9,6 +9,18 @@ const pdfFileInput = document.getElementById("pdf-file");
 const analyzeUploadButton = document.getElementById("analyze-upload");
 const errorBox = document.getElementById("error");
 const resultBox = document.getElementById("result");
+const meter = document.getElementById("meter");
+const meterFill = document.getElementById("meter-fill");
+const meterText = document.getElementById("meter-text");
+
+// Shows "N credits of M remaining", the same as the website header.
+function renderMeter(credits) {
+  if (!credits) return;
+  const { remaining, limit } = credits;
+  meter.hidden = false;
+  meterFill.style.width = `${limit > 0 ? (remaining / limit) * 100 : 0}%`;
+  meterText.textContent = `${remaining} credits of ${limit} remaining`;
+}
 
 function showError(message) {
   errorBox.textContent = message;
@@ -47,6 +59,7 @@ async function runAnalysis(button, message) {
     const response = await chrome.runtime.sendMessage(message);
     if (!response?.ok) return showError(response?.error ?? "Something went wrong.");
     renderResults(response.explanations);
+    renderMeter(response.credits);
   } catch {
     showError("Couldn't reach the extension. Reload it and try again.");
   } finally {
@@ -59,9 +72,19 @@ chrome.storage.local.get("token").then(({ token }) => {
   if (token) tokenInput.value = token;
 });
 
+// Load the meter when the popup opens. Token changes take effect on the next refresh.
+chrome.runtime
+  .sendMessage({ type: "credits" })
+  .then((response) => renderMeter(response?.credits))
+  .catch(() => {});
+
 document.getElementById("saveToken").addEventListener("click", async () => {
   await chrome.storage.local.set({ token: tokenInput.value.trim() });
   errorBox.textContent = "Token saved.";
+  chrome.runtime
+    .sendMessage({ type: "credits" })
+    .then((response) => renderMeter(response?.credits))
+    .catch(() => {});
 });
 
 explainButton.addEventListener("click", () => {

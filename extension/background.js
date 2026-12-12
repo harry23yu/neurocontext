@@ -85,7 +85,23 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
     }
   }
 
-  return { explanations: explained.explanations };
+  // Sent back with every result so the popup and panel can update the meter.
+  let credits = null;
+  try {
+    credits = await fetchCredits();
+  } catch {
+    // The results are still valid if the meter can't be refreshed.
+  }
+
+  return { explanations: explained.explanations, credits };
+}
+
+async function fetchCredits() {
+  const { token } = await chrome.storage.local.get("token");
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const res = await fetch(`${API_BASE}/api/credits`, { headers });
+  if (!res.ok) throw new Error("Couldn't load credits.");
+  return res.json();
 }
 
 const PDF_MAX_BYTES = 500 * 1024;
@@ -123,9 +139,12 @@ async function analyzePdfUrl(url) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message?.type !== "analyze" && message?.type !== "analyzePdfUrl") return false;
+  if (!["analyze", "analyzePdfUrl", "credits"].includes(message?.type)) return false;
 
-  const run = message.type === "analyze" ? analyze(message) : analyzePdfUrl(message.url);
+  let run;
+  if (message.type === "analyze") run = analyze(message);
+  else if (message.type === "analyzePdfUrl") run = analyzePdfUrl(message.url);
+  else run = fetchCredits().then((credits) => ({ credits }));
   run
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((err) =>

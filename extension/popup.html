@@ -11,12 +11,21 @@
       button { margin-top: 8px; padding: 6px 12px; background: #2a6; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
       button:disabled { opacity: 0.6; cursor: default; }
       hr { border: none; border-top: 1px solid #333; margin: 12px 0; }
+      .meter { margin-bottom: 12px; }
+      .bar { height: 8px; background: #333; border-radius: 4px; overflow: hidden; }
+      .fill { height: 100%; background: #4dd0c4; }
+      .meter-text { font-size: 12px; color: #aaa; margin-top: 4px; }
       .error { color: #f88; margin-top: 8px; font-size: 13px; }
       .result { margin-top: 8px; font-size: 13px; }
       .item { margin-top: 6px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
     </style>
   </head>
   <body>
+    <div id="meter" class="meter" hidden>
+      <div class="bar"><div id="meter-fill" class="fill"></div></div>
+      <div id="meter-text" class="meter-text"></div>
+    </div>
+
     <label>Token (from the NeuroContext account page)
       <input id="token" type="password" placeholder="ncx_..." />
     </label>
