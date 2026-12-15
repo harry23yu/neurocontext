@@ -16,7 +16,7 @@
       button, input, textarea { font: inherit; }
       .trigger {
         position: fixed; z-index: 2147483647; padding: 4px 10px; border: none; border-radius: 999px;
-        background: #2a6; color: #fff; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        background: #4dd0c4; color: #000; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.3);
       }
       .panel {
         position: fixed; top: 16px; right: 16px; z-index: 2147483647; width: 340px; max-height: 80vh;
@@ -28,13 +28,13 @@
       .close { background: none; border: none; color: #aaa; font-size: 18px; cursor: pointer; }
       .modes { display: flex; gap: 6px; margin-bottom: 8px; }
       .mode { flex: 1; padding: 6px; background: #1c1c1c; color: #ccc; border: 1px solid #333; border-radius: 4px; cursor: pointer; font-size: 12px; }
-      .mode.active { background: #2a6; color: #fff; border-color: #2a6; }
+      .mode.active { background: #4dd0c4; color: #000; border-color: #4dd0c4; }
       input, textarea {
         width: 100%; box-sizing: border-box; margin-bottom: 8px; padding: 6px; background: #1c1c1c;
         color: #eee; border: 1px solid #333; border-radius: 4px;
       }
       textarea { min-height: 90px; }
-      .analyze { width: 100%; padding: 8px; background: #2a6; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+      .analyze { width: 100%; padding: 8px; background: #4dd0c4; color: #000; border: none; border-radius: 4px; cursor: pointer; }
       .analyze:disabled { opacity: .6; cursor: default; }
       .meter { margin-bottom: 10px; }
       .bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
