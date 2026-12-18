@@ -118,3 +118,18 @@ export const apiTokens = pgTable("api_tokens", {
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 });
+
+// Counts requests per key in fixed time windows, for endpoints that cost no credits
+// (for example /api/pdf). The key is a hashed IP, never a raw address.
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    key: text("key").notNull(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+    count: integer("count").notNull().default(0),
+  },
+  (table) => [
+    unique("rate_limits_key_window_unique").on(table.key, table.windowStart),
+  ],
+);

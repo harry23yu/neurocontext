@@ -102,7 +102,7 @@ const ANON_IP_WEEKLY_LIMIT = 10;
 
 // Stores a keyed hash of the IP address, not the address itself, in credit_usage.
 // The hash is formatted as a UUID because owner_id is a uuid column.
-async function getIpOwnerId(): Promise<string | null> {
+export async function getIpOwnerId(): Promise<string | null> {
   // On Vercel these headers carry the real client IP; visitors can't override them.
   const requestHeaders = await headers();
   const ip =

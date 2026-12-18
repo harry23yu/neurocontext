@@ -1,5 +1,6 @@
 import { PDFParse } from "pdf-parse";
 import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
+import { checkRateLimit } from "@/app/lib/rate-limit";
 import { PDF_MAX_BYTES, PDF_MAX_CHARS } from "@/app/lib/limits";
 
 export function OPTIONS(request: Request) {
@@ -10,7 +11,16 @@ export async function POST(request: Request) {
   return withExtensionCors(request, await handlePost(request));
 }
 
+const PDF_REQUESTS_PER_HOUR = 20;
+
 async function handlePost(request: Request) {
+  if (!(await checkRateLimit("pdf", PDF_REQUESTS_PER_HOUR))) {
+    return Response.json(
+      { error: "Too many PDF uploads. Please try again in an hour." },
+      { status: 429 },
+    );
+  }
+
   const formData = await request.formData();
   const file = formData.get("file");
 
