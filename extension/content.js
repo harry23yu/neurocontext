@@ -158,7 +158,24 @@
       .catch(() => {});
   }
 
+  // Google Docs draws text on a canvas, so docs-selection.js works the selection out instead.
+  const isDocs = location.hostname === "docs.google.com" && location.pathname.startsWith("/document/");
+
+  function updateDocsTrigger() {
+    const selection = window.neurocontextGetDocsSelection?.();
+    if (!selection) {
+      trigger.hidden = true;
+      return;
+    }
+    selectedText = selection.text;
+    // Above the first line, because Docs puts its own toolbar below the selection.
+    trigger.style.left = `${Math.max(8, selection.left)}px`;
+    trigger.style.top = `${Math.max(8, selection.top - 36)}px`;
+    trigger.hidden = false;
+  }
+
   function updateTrigger() {
+    if (isDocs) return updateDocsTrigger();
     const selection = window.getSelection();
     const text = selection && !selection.isCollapsed ? selection.toString().trim() : "";
     if (!text) {
@@ -221,8 +238,27 @@
   analyzeButton.addEventListener("click", analyze);
 
   // Ignore clicks inside our own UI, so using the panel doesn't hide the button.
-  document.addEventListener("mouseup", (event) => {
-    if (host.contains(event.target)) return;
-    setTimeout(updateTrigger, 0);
-  });
+  // Docs repaints its highlight a moment after the click, so it gets a short delay.
+  const updateDelay = isDocs ? 250 : 0;
+  document.addEventListener(
+    "mouseup",
+    (event) => {
+      if (host.contains(event.target)) return;
+      setTimeout(updateTrigger, updateDelay);
+    },
+    true,
+  );
+
+  // Selecting with Shift and the arrow keys in Docs doesn't involve the mouse.
+  if (isDocs) {
+    let keyTimer;
+    document.addEventListener(
+      "keyup",
+      () => {
+        clearTimeout(keyTimer);
+        keyTimer = setTimeout(updateTrigger, updateDelay);
+      },
+      true,
+    );
+  }
 })();
