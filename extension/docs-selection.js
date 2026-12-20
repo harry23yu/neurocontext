@@ -80,10 +80,13 @@
     }));
 
     const lines = [];
+    // The top and bottom of everything Docs has drawn, and the height of one page.
+    const drawn = { top: Infinity, bottom: -Infinity, pageHeight: 0 };
     for (const rect of document.querySelectorAll(".kix-canvas-tile-text rect[aria-label]")) {
       const text = rect.getAttribute("aria-label");
       const box = rect.getBoundingClientRect();
-      if (!text || box.width === 0 || box.bottom < 0 || box.top > window.innerHeight) continue;
+      // Lines scrolled out of view still count: their highlight is part of the page's canvas.
+      if (!text || box.width === 0) continue;
 
       const centerX = box.left + box.width / 2;
       const centerY = box.top + box.height / 2;
@@ -91,6 +94,9 @@
         (c) => centerX >= c.box.left && centerX <= c.box.right && centerY >= c.box.top && centerY <= c.box.bottom,
       );
       if (!entry) continue;
+      drawn.top = Math.min(drawn.top, box.top);
+      drawn.bottom = Math.max(drawn.bottom, box.bottom);
+      drawn.pageHeight = entry.box.height;
 
       if (!entry.ctx) {
         entry.ctx = entry.canvas.getContext("2d", { willReadFrequently: true });
@@ -115,6 +121,25 @@
       text: lines.map((l) => l.words).join(" "),
       left: lines[0].span.left,
       top: lines[0].box.top,
+      mayBeCutOff: mayBeCutOff(lines, drawn),
     };
   };
+
+  // Docs only draws the pages near the viewport. If the selection reaches the edge of what is drawn
+  // and the document continues past that edge, the rest of the selection couldn't be read.
+  function mayBeCutOff(lines, drawn) {
+    const scroller = document.querySelector(".kix-appview-editor");
+    if (!scroller || !drawn.pageHeight) return false;
+
+    const scrollerTop = scroller.getBoundingClientRect().top;
+    const spaceAbove = drawn.top - scrollerTop + scroller.scrollTop;
+    const spaceBelow = scroller.scrollHeight - (drawn.bottom - scrollerTop + scroller.scrollTop);
+    // More than a page of room beyond the edge means more pages exist there. The blank part of the
+    // last page is always shorter than one page.
+    const limit = drawn.pageHeight * 1.04;
+
+    const touchesTop = lines[0].box.top <= drawn.top + 1;
+    const touchesBottom = lines[lines.length - 1].box.bottom >= drawn.bottom - 1;
+    return (touchesTop && spaceAbove > limit) || (touchesBottom && spaceBelow > limit);
+  }
 })();

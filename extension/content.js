@@ -40,6 +40,7 @@
       .bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
       .fill { height: 100%; background: #4dd0c4; }
       .meter-text { font-size: 12px; color: #aaa; margin-top: 4px; }
+      .note { margin-bottom: 8px; color: #e8c170; font-size: 12px; line-height: 1.4; }
       .status { color: #f88; margin-top: 8px; font-size: 13px; }
       .item { margin-top: 8px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
       [hidden] { display: none !important; }
@@ -60,6 +61,11 @@
         <button class="mode" data-mode="pdf">Upload PDF</button>
       </div>
       <div class="text-area">
+        <div class="note" hidden>
+          Google Docs only lets us read the pages currently loaded, so part of your selection may be missing.
+          To include more, zoom out in Docs so more of the document fits on screen, then select again.
+          Or select a few paragraphs at a time.
+        </div>
         <textarea class="text" placeholder="Text to explain"></textarea>
       </div>
       <div class="context-area" hidden>
@@ -77,6 +83,7 @@
   const trigger = root.querySelector(".trigger");
   const panel = root.querySelector(".panel");
   const textEl = root.querySelector(".text");
+  const noteEl = root.querySelector(".note");
   const contextEl = root.querySelector(".context");
   const fileEl = root.querySelector(".file");
   const analyzeButton = root.querySelector(".analyze");
@@ -92,6 +99,7 @@
 
   let mode = "text";
   let selectedText = "";
+  let selectionMayBeCutOff = false;
 
   // Shows "N credits of M remaining", the same as the website header.
   function renderMeter(credits) {
@@ -149,6 +157,7 @@
 
   function openPanel(text) {
     textEl.value = text;
+    noteEl.hidden = !selectionMayBeCutOff;
     setMode("text");
     panel.hidden = false;
     trigger.hidden = true;
@@ -168,9 +177,11 @@
       return;
     }
     selectedText = selection.text;
+    selectionMayBeCutOff = selection.mayBeCutOff;
     // Above the first line, because Docs puts its own toolbar below the selection.
+    // Kept on screen, since the first line can be scrolled out of view.
     trigger.style.left = `${Math.max(8, selection.left)}px`;
-    trigger.style.top = `${Math.max(8, selection.top - 36)}px`;
+    trigger.style.top = `${Math.min(Math.max(8, selection.top - 36), window.innerHeight - 48)}px`;
     trigger.hidden = false;
   }
 
@@ -184,6 +195,7 @@
     }
     const rect = selection.getRangeAt(0).getBoundingClientRect();
     selectedText = text;
+    selectionMayBeCutOff = false;
     trigger.style.left = `${Math.max(8, rect.left)}px`;
     trigger.style.top = `${rect.bottom + 6}px`;
     trigger.hidden = false;
