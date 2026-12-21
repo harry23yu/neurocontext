@@ -39,6 +39,7 @@
       .meter { margin-bottom: 10px; }
       .bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
       .fill { height: 100%; background: #4dd0c4; }
+      .meter a { color: #4dd0c4; }
       .meter-text { font-size: 12px; color: #aaa; margin-top: 4px; }
       .count { margin: -4px 0 8px; font-size: 12px; color: #aaa; text-align: right; }
       .count.over { color: #f88; }
@@ -56,6 +57,7 @@
       <div class="meter" hidden>
         <div class="bar"><div class="fill"></div></div>
         <div class="meter-text"></div>
+        <div class="meter-text auth"></div>
       </div>
       <div class="modes">
         <button class="mode active" data-mode="text">Paste short text</button>
@@ -100,6 +102,7 @@
   const meterEl = root.querySelector(".meter");
   const meterFill = root.querySelector(".fill");
   const meterText = root.querySelector(".meter-text");
+  const authEl = root.querySelector(".auth");
 
   let mode = "text";
   let selectedText = "";
@@ -112,6 +115,43 @@
     meterEl.hidden = false;
     meterFill.style.width = `${limit > 0 ? (remaining / limit) * 100 : 0}%`;
     meterText.textContent = `${remaining} credits of ${limit} remaining`;
+    renderAuth(credits.anonymous);
+  }
+
+  // Where the "Log in" link goes. Sent by the background worker with the credits response.
+  let loginUrl = null;
+
+  // The extension shares the website's login: signing in or out there changes it here too.
+  function renderAuth(anonymous) {
+    authEl.textContent = "";
+    const link = document.createElement("a");
+    if (anonymous) {
+      if (!loginUrl) return;
+      link.href = loginUrl;
+      link.target = "_blank";
+      link.textContent = "Log in";
+      authEl.append(link, " for more credits");
+    } else {
+      link.href = "#";
+      link.textContent = "Log out";
+      link.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const response = await chrome.runtime.sendMessage({ type: "logout" });
+        if (!response?.ok) return showStatus(response?.error ?? "Couldn't log out.");
+        refreshMeter();
+      });
+      authEl.append("Logged in · ", link);
+    }
+  }
+
+  function refreshMeter() {
+    chrome.runtime
+      .sendMessage({ type: "credits" })
+      .then((response) => {
+        if (response?.loginUrl) loginUrl = response.loginUrl;
+        renderMeter(response?.credits);
+      })
+      .catch(() => {});
   }
 
   function escapeHtml(value) {
@@ -174,10 +214,7 @@
     setMode("text");
     panel.hidden = false;
     trigger.hidden = true;
-    chrome.runtime
-      .sendMessage({ type: "credits" })
-      .then((response) => renderMeter(response?.credits))
-      .catch(() => {});
+    refreshMeter();
   }
 
   // Google Docs draws text on a canvas, so docs-selection.js works the selection out instead.

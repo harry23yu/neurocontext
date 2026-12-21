@@ -1,7 +1,6 @@
 // The popup handles pasted text and PDFs. Requests go through the background worker,
 // which handles saving history and the same modes as the highlight panel.
 
-const tokenInput = document.getElementById("token");
 const textInput = document.getElementById("text");
 const explainButton = document.getElementById("explain");
 const analyzeTabPdfButton = document.getElementById("analyze-tab-pdf");
@@ -12,6 +11,10 @@ const resultBox = document.getElementById("result");
 const meter = document.getElementById("meter");
 const meterFill = document.getElementById("meter-fill");
 const meterText = document.getElementById("meter-text");
+const authBox = document.getElementById("auth");
+
+// Where the "Log in" link goes. Sent by the background worker with the first credits response.
+let loginUrl = null;
 
 // Shows "N credits of M remaining", the same as the website header.
 function renderMeter(credits) {
@@ -20,6 +23,41 @@ function renderMeter(credits) {
   meter.hidden = false;
   meterFill.style.width = `${limit > 0 ? (remaining / limit) * 100 : 0}%`;
   meterText.textContent = `${remaining} credits of ${limit} remaining`;
+  renderAuth(credits.anonymous);
+}
+
+// The extension shares the website's login: signing in or out there changes it here too.
+function renderAuth(anonymous) {
+  authBox.textContent = "";
+  if (anonymous) {
+    if (!loginUrl) return;
+    const link = document.createElement("a");
+    link.href = loginUrl;
+    link.target = "_blank";
+    link.textContent = "Log in";
+    authBox.append(link, " for more credits");
+  } else {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = "Log out";
+    link.addEventListener("click", async (event) => {
+      event.preventDefault();
+      const response = await chrome.runtime.sendMessage({ type: "logout" });
+      if (!response?.ok) return showError(response?.error ?? "Couldn't log out.");
+      refreshMeter();
+    });
+    authBox.append("Logged in · ", link);
+  }
+}
+
+function refreshMeter() {
+  chrome.runtime
+    .sendMessage({ type: "credits" })
+    .then((response) => {
+      if (response?.loginUrl) loginUrl = response.loginUrl;
+      renderMeter(response?.credits);
+    })
+    .catch(() => {});
 }
 
 function showError(message) {
@@ -68,24 +106,8 @@ async function runAnalysis(button, message) {
   }
 }
 
-chrome.storage.local.get("token").then(({ token }) => {
-  if (token) tokenInput.value = token;
-});
-
-// Load the meter when the popup opens. Token changes take effect on the next refresh.
-chrome.runtime
-  .sendMessage({ type: "credits" })
-  .then((response) => renderMeter(response?.credits))
-  .catch(() => {});
-
-document.getElementById("saveToken").addEventListener("click", async () => {
-  await chrome.storage.local.set({ token: tokenInput.value.trim() });
-  errorBox.textContent = "Token saved.";
-  chrome.runtime
-    .sendMessage({ type: "credits" })
-    .then((response) => renderMeter(response?.credits))
-    .catch(() => {});
-});
+// Load the meter when the popup opens, so it reflects the current website login.
+refreshMeter();
 
 explainButton.addEventListener("click", () => {
   const text = textInput.value.trim();

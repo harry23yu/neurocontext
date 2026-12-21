@@ -4,16 +4,15 @@ const API_BASE = "http://localhost:3000";
 // All API calls go through this service worker. Content scripts run on the page's origin, so
 // their requests would be blocked by CORS. The worker's origin is the one the server allows.
 
-async function callApi(path, { token, body, form }) {
+async function callApi(path, { body, form }) {
   const headers = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
 
   let init;
   if (form) {
-    init = { method: "POST", headers, body: form };
+    init = { method: "POST", headers, body: form, credentials: "include" };
   } else {
     headers["Content-Type"] = "application/json";
-    init = { method: "POST", headers, body: JSON.stringify(body) };
+    init = { method: "POST", headers, body: JSON.stringify(body), credentials: "include" };
   }
 
   let res;
@@ -47,14 +46,11 @@ function base64ToBytes(base64) {
 
 // Mirrors the website's flow: text uses only /api/explain. Context and PDF also call /api/summarize.
 async function analyze({ mode, text, context, pdfBase64, pdfName }) {
-  const { token } = await chrome.storage.local.get("token");
-  const auth = token || null;
-
   let inputText = text;
   if (mode === "pdf") {
     const form = new FormData();
     form.append("file", new File([base64ToBytes(pdfBase64)], pdfName, { type: "application/pdf" }));
-    const pdf = await callApi("/api/pdf", { token: auth, form });
+    const pdf = await callApi("/api/pdf", { form });
     inputText = pdf.text;
   }
 
@@ -63,15 +59,23 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
 
   let summary;
   if (mode !== "text") {
-    summary = await callApi("/api/summarize", { token: auth, body });
+    summary = await callApi("/api/summarize", { body });
   }
-  const explained = await callApi("/api/explain", { token: auth, body });
+  const explained = await callApi("/api/explain", { body });
+
+  // Sent back with every result so the popup and panel can update the meter. It also says whether
+  // the user is signed in on the website, which is what decides if the result is saved.
+  let credits = null;
+  try {
+    credits = await fetchCredits();
+  } catch {
+    // The results are still valid if the meter can't be refreshed.
+  }
 
   // Saving needs an account. Anonymous results are shown but not saved.
-  if (auth) {
+  if (credits && !credits.anonymous) {
     try {
       await callApi("/api/history", {
-        token: auth,
         body: {
           mode,
           inputText,
@@ -85,23 +89,20 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
     }
   }
 
-  // Sent back with every result so the popup and panel can update the meter.
-  let credits = null;
-  try {
-    credits = await fetchCredits();
-  } catch {
-    // The results are still valid if the meter can't be refreshed.
-  }
-
   return { explanations: explained.explanations, credits };
 }
 
 async function fetchCredits() {
-  const { token } = await chrome.storage.local.get("token");
-  const headers = token ? { Authorization: `Bearer ${token}` } : {};
-  const res = await fetch(`${API_BASE}/api/credits`, { headers });
+  const res = await fetch(`${API_BASE}/api/credits`, { credentials: "include" });
   if (!res.ok) throw new Error("Couldn't load credits.");
   return res.json();
+}
+
+// Signs out of the website, which also signs out the extension, since they share the login.
+async function logout() {
+  const res = await fetch(`${API_BASE}/api/logout`, { method: "POST", credentials: "include" });
+  if (!res.ok) throw new Error("Couldn't log out. Please try again.");
+  return {};
 }
 
 const PDF_MAX_BYTES = 500 * 1024;
@@ -144,12 +145,13 @@ async function analyzePdfUrl(url) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!["analyze", "analyzePdfUrl", "credits"].includes(message?.type)) return false;
+  if (!["analyze", "analyzePdfUrl", "credits", "logout"].includes(message?.type)) return false;
 
   let run;
   if (message.type === "analyze") run = analyze(message);
   else if (message.type === "analyzePdfUrl") run = analyzePdfUrl(message.url);
-  else run = fetchCredits().then((credits) => ({ credits }));
+  else if (message.type === "logout") run = logout();
+  else run = fetchCredits().then((credits) => ({ credits, loginUrl: `${API_BASE}/login` }));
   run
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((err) =>
