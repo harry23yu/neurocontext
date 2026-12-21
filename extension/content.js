@@ -40,6 +40,8 @@
       .bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
       .fill { height: 100%; background: #4dd0c4; }
       .meter-text { font-size: 12px; color: #aaa; margin-top: 4px; }
+      .count { margin: -4px 0 8px; font-size: 12px; color: #aaa; text-align: right; }
+      .count.over { color: #f88; }
       .note { margin-bottom: 8px; color: #e8c170; font-size: 12px; line-height: 1.4; }
       .status { color: #f88; margin-top: 8px; font-size: 13px; }
       .item { margin-top: 8px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
@@ -56,8 +58,8 @@
         <div class="meter-text"></div>
       </div>
       <div class="modes">
-        <button class="mode active" data-mode="text">Selected text</button>
-        <button class="mode" data-mode="context">With context</button>
+        <button class="mode active" data-mode="text">Paste short text</button>
+        <button class="mode" data-mode="context">Paste longer text</button>
         <button class="mode" data-mode="pdf">Upload PDF</button>
       </div>
       <div class="text-area">
@@ -67,6 +69,7 @@
           Or select a few paragraphs at a time.
         </div>
         <textarea class="text" placeholder="Text to explain"></textarea>
+        <div class="count"></div>
       </div>
       <div class="context-area" hidden>
         <input class="context" placeholder="Where is this from? (for example, a news article)" />
@@ -84,6 +87,7 @@
   const panel = root.querySelector(".panel");
   const textEl = root.querySelector(".text");
   const noteEl = root.querySelector(".note");
+  const countEl = root.querySelector(".count");
   const contextEl = root.querySelector(".context");
   const fileEl = root.querySelector(".file");
   const analyzeButton = root.querySelector(".analyze");
@@ -126,12 +130,21 @@
     return btoa(binary);
   }
 
+  // Shows how many characters are in the box, out of the limit for the current mode.
+  function updateCount() {
+    const max = mode === "context" ? CONTEXT_MAX : TEXT_MAX;
+    const length = textEl.value.length;
+    countEl.textContent = `${length.toLocaleString("en-US")}/${max.toLocaleString("en-US")} characters`;
+    countEl.classList.toggle("over", length > max);
+  }
+
   function setMode(newMode) {
     mode = newMode;
     modeButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === newMode));
     textArea.hidden = newMode === "pdf";
     contextArea.hidden = newMode !== "context";
     pdfArea.hidden = newMode !== "pdf";
+    updateCount();
     statusEl.textContent = "";
     resultsEl.innerHTML = "";
   }
@@ -248,6 +261,7 @@
   });
   modeButtons.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   analyzeButton.addEventListener("click", analyze);
+  textEl.addEventListener("input", updateCount);
 
   // Ignore clicks inside our own UI, so using the panel doesn't hide the button.
   // Docs repaints its highlight a moment after the click, so it gets a short delay.
