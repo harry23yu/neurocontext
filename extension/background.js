@@ -118,18 +118,23 @@ function bytesToBase64(bytes) {
 // Downloads the PDF open in the active tab and analyzes it. Needs the activeTab permission,
 // which Chrome grants when the user clicks the extension icon.
 async function analyzePdfUrl(url) {
-  if (!/^https?:\/\//i.test(url || "")) {
-    throw new Error("Open a PDF on a web page first.");
+  const isFile = /^file:\/\//i.test(url || "");
+  if (!isFile && !/^https?:\/\//i.test(url || "")) {
+    throw new Error("Open a PDF in this tab first.");
   }
 
-  const downloadError = "Couldn't download this PDF. Download it and use Upload PDF instead.";
+  // Local files only work if the user turned on "Allow access to file URLs" for this extension.
+  const downloadError = isFile
+    ? "Chrome blocked access to this file. Turn on \"Allow access to file URLs\" for NeuroContext on chrome://extensions, or use Upload PDF below."
+    : "Couldn't download this PDF. Download it and use Upload PDF instead.";
   let res;
   try {
     res = await fetch(url);
   } catch {
     throw new Error(downloadError);
   }
-  if (!res.ok) throw new Error(downloadError);
+  // Responses from file:// URLs have status 0 in some Chrome versions, so only check http errors.
+  if (!isFile && !res.ok) throw new Error(downloadError);
 
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (bytes.length > PDF_MAX_BYTES) throw new Error("PDF must be 500 KB or smaller.");

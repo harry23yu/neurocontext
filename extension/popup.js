@@ -96,7 +96,9 @@ explainButton.addEventListener("click", () => {
 analyzeTabPdfButton.addEventListener("click", async () => {
   // Needs the tab's URL. Chrome grants it to the popup when the extension is clicked.
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.url) return showError("Couldn't read this tab's address. Use Upload PDF instead.");
+  if (!tab?.url) return showError(
+      "Couldn't read this tab's address. If this PDF is a file on your computer, turn on \"Allow access to file URLs\" for NeuroContext on chrome://extensions, or use Upload PDF instead.",
+    );
   return runAnalysis(analyzeTabPdfButton, { type: "analyzePdfUrl", url: tab.url });
 });
 
