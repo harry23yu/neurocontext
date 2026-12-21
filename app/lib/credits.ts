@@ -142,12 +142,18 @@ export async function getAnonRemaining(): Promise<number> {
 }
 
 // The same numbers the website header shows, for signed-in and anonymous visitors.
-export async function getCreditStatus(): Promise<{ remaining: number; limit: number; anonymous: boolean }> {
+export async function getCreditStatus(): Promise<{
+  remaining: number;
+  limit: number;
+  anonymous: boolean;
+  email?: string;
+  plan?: string;
+}> {
   const user = await getUser();
   if (user) {
     const limit = getPlanLimits(user.plan).creditLimit;
     const used = await getWeeklyUsed("user", user.id);
-    return { remaining: Math.max(0, limit - used), limit, anonymous: false };
+    return { remaining: Math.max(0, limit - used), limit, anonymous: false, email: user.email, plan: user.plan };
   }
   return { remaining: await getAnonRemaining(), limit: ANON_WEEKLY_LIMIT, anonymous: true };
 }

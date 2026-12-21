@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "NeuroContext (dev)",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu3kHRJ5mz/qjWIef4U8zXl3f+nHSFPGK4IxbRZmSp/HEAAYFua3WsRnm9pj5YL7Y2shXqvKN4tUGUp0RlHDvK5pVwzrn3qCxYIwSW1TqarVRk9v2agOwKSznx7g8fB+uGCZaqz+WXYPN0wy6n9tpJI7cLvxyrtrjP/odZSkTWBy+WOBRjM4seQHKodc4pwymt6MWKVprFxGltA1QveSbYmCdlMWxRTbK0b889wrjUjTs3T2+e+1akqQlqoHbaI1TarK5JWS6GY/NLqFHdHOuY3GoL+0Wc+8oWYouOODriFnFwrZ8/ue0TajC/jpqkyobADItuXx2f86U8Sce1mmimQIDAQAB",
   "description": "Explain idioms, slang, and implicit language in plain, literal terms.",
   "permissions": [

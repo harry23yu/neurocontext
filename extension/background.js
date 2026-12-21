@@ -151,7 +151,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "analyze") run = analyze(message);
   else if (message.type === "analyzePdfUrl") run = analyzePdfUrl(message.url);
   else if (message.type === "logout") run = logout();
-  else run = fetchCredits().then((credits) => ({ credits, loginUrl: `${API_BASE}/login` }));
+  else run = fetchCredits().then((credits) => ({ credits, siteUrl: API_BASE }));
   run
     .then((result) => sendResponse({ ok: true, ...result }))
     .catch((err) =>

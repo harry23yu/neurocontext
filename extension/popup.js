@@ -13,8 +13,8 @@ const meterFill = document.getElementById("meter-fill");
 const meterText = document.getElementById("meter-text");
 const authBox = document.getElementById("auth");
 
-// Where the "Log in" link goes. Sent by the background worker with the first credits response.
-let loginUrl = null;
+// The website's address, used for the links below. Sent by the background worker with the credits response.
+let siteUrl = null;
 
 // Shows "N credits of M remaining", the same as the website header.
 function renderMeter(credits) {
@@ -23,38 +23,53 @@ function renderMeter(credits) {
   meter.hidden = false;
   meterFill.style.width = `${limit > 0 ? (remaining / limit) * 100 : 0}%`;
   meterText.textContent = `${remaining} credits of ${limit} remaining`;
-  renderAuth(credits.anonymous);
+  renderAuth(credits);
 }
 
 // The extension shares the website's login: signing in or out there changes it here too.
-function renderAuth(anonymous) {
+function renderAuth(credits) {
   authBox.textContent = "";
-  if (anonymous) {
-    if (!loginUrl) return;
-    const link = document.createElement("a");
-    link.href = loginUrl;
-    link.target = "_blank";
-    link.textContent = "Log in";
-    authBox.append(link, " for more credits");
-  } else {
-    const link = document.createElement("a");
-    link.href = "#";
-    link.textContent = "Log out";
-    link.addEventListener("click", async (event) => {
-      event.preventDefault();
-      const response = await chrome.runtime.sendMessage({ type: "logout" });
-      if (!response?.ok) return showError(response?.error ?? "Couldn't log out.");
-      refreshMeter();
-    });
-    authBox.append("Logged in · ", link);
+  if (!siteUrl) return;
+
+  const line = (...parts) => {
+    const div = document.createElement("div");
+    div.append(...parts);
+    authBox.append(div);
+  };
+  const link = (text, path) => {
+    const a = document.createElement("a");
+    a.href = `${siteUrl}${path}`;
+    a.target = "_blank";
+    a.textContent = text;
+    return a;
+  };
+
+  if (credits.anonymous) {
+    line(link("Create an account", "/signup"), " or ", link("login", "/login"), " for more credits and view your history");
+    return;
   }
+
+  const logout = document.createElement("a");
+  logout.href = "#";
+  logout.textContent = "Log out";
+  logout.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const response = await chrome.runtime.sendMessage({ type: "logout" });
+    if (!response?.ok) return showError(response?.error ?? "Couldn't log out.");
+    refreshMeter();
+  });
+  line(`Logged in as ${credits.email} · `, logout);
+  if (credits.plan === "free" || credits.plan === "silver") {
+    line("Want more credits? ", link("Upgrade", "/pricing"), " your plan");
+  }
+  line("View your ", link("history", "/history"), " here");
 }
 
 function refreshMeter() {
   chrome.runtime
     .sendMessage({ type: "credits" })
     .then((response) => {
-      if (response?.loginUrl) loginUrl = response.loginUrl;
+      if (response?.siteUrl) siteUrl = response.siteUrl;
       renderMeter(response?.credits);
     })
     .catch(() => {});
