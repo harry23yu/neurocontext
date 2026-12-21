@@ -183,7 +183,20 @@
   // Google Docs draws text on a canvas, so docs-selection.js works the selection out instead.
   const isDocs = location.hostname === "docs.google.com" && location.pathname.startsWith("/document/");
 
-  function updateDocsTrigger() {
+  // Shows the button first so its size can be measured, then keeps it inside the visible window.
+  // A big selection can end below the window or start left of it.
+  function placeTrigger(left, top) {
+    trigger.hidden = false;
+    const maxLeft = window.innerWidth - trigger.offsetWidth - 8;
+    const maxTop = window.innerHeight - trigger.offsetHeight - 8;
+    trigger.style.left = `${Math.min(Math.max(8, left), maxLeft)}px`;
+    trigger.style.top = `${Math.min(Math.max(8, top), maxTop)}px`;
+  }
+
+  // `pointer` is where the mouse was released, which is where the user stopped highlighting.
+  // The button goes there, so it follows the direction of the drag. Without a pointer (keyboard
+  // selections), it falls back to the selection itself.
+  function updateDocsTrigger(pointer) {
     const selection = window.neurocontextGetDocsSelection?.();
     if (!selection) {
       trigger.hidden = true;
@@ -191,27 +204,27 @@
     }
     selectedText = selection.text;
     selectionMayBeCutOff = selection.mayBeCutOff;
-    // Above the first line, because Docs puts its own toolbar below the selection.
-    // Kept on screen, since the first line can be scrolled out of view.
-    trigger.style.left = `${Math.max(8, selection.left)}px`;
-    trigger.style.top = `${Math.min(Math.max(8, selection.top - 36), window.innerHeight - 48)}px`;
-    trigger.hidden = false;
+    // Above the pointer or the first line, because Docs puts its own toolbar below the selection.
+    if (pointer) placeTrigger(pointer.x, pointer.y - 44);
+    else placeTrigger(selection.left, selection.top - 36);
   }
 
-  function updateTrigger() {
-    if (isDocs) return updateDocsTrigger();
+  function updateTrigger(pointer) {
+    if (isDocs) return updateDocsTrigger(pointer);
     const selection = window.getSelection();
     const text = selection && !selection.isCollapsed ? selection.toString().trim() : "";
     if (!text) {
       trigger.hidden = true;
       return;
     }
-    const rect = selection.getRangeAt(0).getBoundingClientRect();
     selectedText = text;
     selectionMayBeCutOff = false;
-    trigger.style.left = `${Math.max(8, rect.left)}px`;
-    trigger.style.top = `${rect.bottom + 6}px`;
-    trigger.hidden = false;
+    if (pointer) {
+      placeTrigger(pointer.x, pointer.y + 14);
+    } else {
+      const rect = selection.getRangeAt(0).getBoundingClientRect();
+      placeTrigger(rect.left, rect.bottom + 6);
+    }
   }
 
   async function analyze() {
@@ -270,7 +283,8 @@
     "mouseup",
     (event) => {
       if (host.contains(event.target)) return;
-      setTimeout(updateTrigger, updateDelay);
+      const pointer = { x: event.clientX, y: event.clientY };
+      setTimeout(() => updateTrigger(pointer), updateDelay);
     },
     true,
   );
@@ -282,7 +296,7 @@
       "keyup",
       () => {
         clearTimeout(keyTimer);
-        keyTimer = setTimeout(updateTrigger, updateDelay);
+        keyTimer = setTimeout(() => updateTrigger(), updateDelay);
       },
       true,
     );
