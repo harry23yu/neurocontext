@@ -43,6 +43,13 @@
       "when": 1797578425520,
       "tag": "0005_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797837216003,
+      "tag": "0006_drop_api_tokens",
+      "breakpoints": true
     }
   ]
 }
