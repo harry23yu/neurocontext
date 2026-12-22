@@ -2,6 +2,13 @@
 // which handles saving history and the same modes as the highlight panel.
 
 const textInput = document.getElementById("text");
+const TEXT_MAX = 1000;
+const CONTEXT_MAX = 10000;
+const contextInput = document.getElementById("context");
+const countBox = document.getElementById("count");
+const modeButtons = document.querySelectorAll(".mode");
+let mode = "text";
+
 const explainButton = document.getElementById("explain");
 const analyzeTabPdfButton = document.getElementById("analyze-tab-pdf");
 const pdfFileInput = document.getElementById("pdf-file");
@@ -121,13 +128,43 @@ async function runAnalysis(button, message) {
   }
 }
 
+// Shows "N/max characters" under the box, red when over the limit.
+function updateCount() {
+  const max = mode === "context" ? CONTEXT_MAX : TEXT_MAX;
+  const length = textInput.value.length;
+  countBox.textContent = `${length.toLocaleString("en-US")}/${max.toLocaleString("en-US")} characters`;
+  countBox.classList.toggle("over", length > max);
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  modeButtons.forEach((b) => b.classList.toggle("active", b.dataset.mode === newMode));
+  contextInput.hidden = newMode !== "context";
+  updateCount();
+  errorBox.textContent = "";
+  resultBox.innerHTML = "";
+}
+
+modeButtons.forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
+textInput.addEventListener("input", updateCount);
+updateCount();
+
 // Load the meter when the popup opens, so it reflects the current website login.
 refreshMeter();
 
 explainButton.addEventListener("click", () => {
   const text = textInput.value.trim();
   if (!text) return showError("Paste some text first.");
-  return runAnalysis(explainButton, { type: "analyze", mode: "text", text });
+  const max = mode === "context" ? CONTEXT_MAX : TEXT_MAX;
+  if (text.length > max) {
+    return showError(`Text can't be longer than ${max.toLocaleString("en-US")} characters in this mode.`);
+  }
+  const message = { type: "analyze", mode, text };
+  if (mode === "context") {
+    const context = contextInput.value.trim();
+    if (context) message.context = context;
+  }
+  return runAnalysis(explainButton, message);
 });
 
 analyzeTabPdfButton.addEventListener("click", async () => {

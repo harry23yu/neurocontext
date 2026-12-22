@@ -19,6 +19,11 @@
       .hint { margin-top: 4px; font-size: 12px; color: #aaa; }
       .error { color: #f88; margin-top: 8px; font-size: 13px; }
       .result { margin-top: 8px; font-size: 13px; }
+      .modes { display: flex; gap: 6px; margin-bottom: 8px; }
+      .mode { flex: 1; margin-top: 0; padding: 6px; background: #1c1c1c; color: #ccc; border: 1px solid #333; font-size: 12px; }
+      .mode.active { background: #4dd0c4; color: #000; border-color: #4dd0c4; }
+      .count { margin-top: 4px; font-size: 12px; color: #aaa; text-align: right; }
+      .count.over { color: #f88; }
       .item { margin-top: 6px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
     </style>
   </head>
@@ -29,10 +34,14 @@
       <div id="auth" class="meter-text"></div>
     </div>
 
-    <label>Text to explain
-      <textarea id="text" placeholder="Paste text here"></textarea>
-    </label>
-    <button id="explain">Explain</button>
+    <div class="modes">
+      <button id="mode-text" class="mode active" data-mode="text">Paste short text</button>
+      <button id="mode-context" class="mode" data-mode="context">Paste longer text</button>
+    </div>
+    <textarea id="text" placeholder="Paste text here"></textarea>
+    <div id="count" class="count"></div>
+    <input id="context" placeholder="Where is this from? (optional, e.g. a news article)" hidden />
+    <button id="explain">Analyze</button>
 
     <hr />
 
