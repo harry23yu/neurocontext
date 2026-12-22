@@ -14,13 +14,26 @@ This project started as an evolution of **AutiKit**, a tool I built in 3 hours a
 
 NeuroContext takes that initial idea and rebuilds it as a more complete, production-style tool. It also helps people who are learning English.
 
-Live at [neurocontext-chi.vercel.app](https://neurocontext-chi.vercel.app/).
+Live at [neurocontext.app](https://neurocontext.app/).
 
 ## What It Does
 
 - **Paste short text** (up to 1,000 characters): each example of implicit language like idioms, sarcasm, or social cues is explained in plain terms.
 - **Paste longer text with context** (up to 10,000 characters): the same explanations, plus a summary and key points. You can add a note about where the text is from.
 - **Upload a PDF** (up to 10,000 characters of text and 500 KB): the same output as longer text.
+
+## Chrome Extension
+
+The `extension/` folder contains a Chrome extension (Manifest V3) that brings the same explanations to any web page. Highlight text, click the NeuroContext button that appears, and the results open in a panel. The toolbar popup can also paste text or analyze a PDF open in the current tab.
+
+It uses the same credits and login as the website, and signed-in results are saved to your history. The extension sends text to NeuroContext's server only when you click Analyze.
+
+**Status:** submitted to the Chrome Web Store and awaiting review. It isn't published yet, so it isn't available to install from the store. Until then, you can run it unpacked from the `extension/` folder in developer mode.
+
+Limitations:
+- The highlight button doesn't appear in Chrome's built-in PDF viewer, Google Sheets, or Google Slides. Use the toolbar popup for those.
+- Google Docs support is best-effort, and works best in the default light theme.
+- Logout only works in the copy installed from the Chrome Web Store, because the server accepts logout requests from one extension ID. It won't work in a copy loaded in developer mode.
 
 ## Plans and Credits
 
@@ -46,6 +59,7 @@ Paid plans are monthly subscriptions billed through Stripe. Upgrades take effect
 - **Email:** Resend
 - **PDFs:** pdf-parse
 - **Hosting:** Vercel
+- **Chrome extension:** plain JavaScript, Manifest V3
 
 ## Pages
 
@@ -67,12 +81,18 @@ Paid plans are monthly subscriptions billed through Stripe. Upgrades take effect
 - Privacy policy and terms
 - Sign-up and email verification
 
-**Next**
-- Chrome extension that explains highlighted text on any web page, using the same credits and saving results to the website
+**In review**
+- Chrome extension that explains highlighted text on any web page (submitted to the Chrome Web Store, not yet published)
+
+**Planned improvements**
+- Option to reset password
+- History displays time of each analysis in the user's time zone instead of UTC Time
 
 ## Status
 
 🚀 Live. The explainer, visitor use, account sign-up, and paid-plan checkout are working. Verification codes are sent from an address on neurocontext.app, which is verified in Resend. Sign-up is limited to gmail.com addresses, because some university mail systems were blocking the verification codes.
+
+The Chrome extension is version 0.23.0. It's under Chrome Web Store review and isn't published yet.
 
 ## Author
 

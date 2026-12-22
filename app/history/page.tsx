@@ -199,7 +199,7 @@ export default async function HistoryPage({
                     fontSize: 14,
                   }}
                 >
-                  Timestamp (Pacific Time)
+                  Timestamp (UTC Time)
                 </th>
               </tr>
             </thead>
