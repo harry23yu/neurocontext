@@ -11,13 +11,13 @@ export default function Privacy() {
       <h1 style={{ fontSize: "2.5rem", fontWeight: "700", marginBottom: "0.5rem", color: "var(--color-text)", textAlign: "center" }}>
         Privacy Policy
       </h1>
-      <p style={{ ...bodyText, textAlign: "center", marginBottom: "2.5rem" }}>Last updated: October 21, 2026</p>
+      <p style={{ ...bodyText, textAlign: "center", marginBottom: "2.5rem" }}>Last updated: December 21, 2026</p>
 
       <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
         <section>
           <h2 style={sectionHeading}>Who I am</h2>
           <p style={bodyText}>
-            NeuroContext is a personal project run by me, Harry Yu. It is available at neurocontext.app. For privacy questions or requests, contact me{" "}
+            NeuroContext is a personal project run by me, Harry Yu. It is available as a website at neurocontext.app and as a Chrome extension. For privacy questions or requests, contact me{" "}
             <a href="mailto:harry23yu@gmail.com" style={linkStyle}>here</a>.
           </p>
         </section>
@@ -38,6 +38,34 @@ export default function Privacy() {
           </p>
           <p style={{ ...bodyText, marginTop: "0.75rem" }}>
             <strong>Usage and technical information.</strong> I keep credit usage counts per week for accounts and for anonymous visitors. To limit abuse by anonymous visitors, I also keep a weekly count tied to a keyed hash of your IP address. I do not store your IP address itself in that count. My hosting provider keeps standard server logs, which can include technical details such as IP address, browser type, and the pages requested.
+          </p>
+        </section>
+
+        <section>
+          <h2 style={sectionHeading}>The Chrome extension</h2>
+          <p style={bodyText}>
+            The NeuroContext Chrome extension lets you analyze text on the pages you visit, in the extension popup, and in PDFs. This section explains what it does with your information. Everything else in this policy applies to the extension too.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>What it reads on web pages.</strong> To show its small highlight button, the extension runs on the pages you visit (Chrome calls this permission &ldquo;read and change all your data on all websites&rdquo;). It only checks whether you have selected text, and that check happens inside your browser. The text you highlight is not sent to me, stored, or logged unless you choose to analyze it. The extension does not collect your browsing history, the addresses of the pages you visit, or the rest of the content of those pages.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>Google Docs.</strong> Google Docs draws its text on a canvas instead of ordinary page text, so on Google Docs the extension works out what you selected by looking at the highlighted part of the document on your screen. This also happens inside your browser, and nothing is sent to me unless you choose to analyze the text.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>What is sent when you analyze.</strong> When you press Analyze, the extension sends me the text in the box (which you can edit first), the optional note about where the text is from, or the PDF you chose. I process it the same way as on the website and send it to Anthropic to generate the results, as described above. For &ldquo;Analyze the PDF in this tab,&rdquo; the extension downloads the PDF in your browser and uploads the file. I do not receive the address of the tab, I extract the text and discard the file, and I do not use or store its file name.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>Your account and credits.</strong> The extension uses the same login as the website. If you are signed in on neurocontext.app, you are signed in in the extension, and logging out in either place logs you out of both. The extension never sees or stores your password. It also uses the same credits as the website. Analyses you run while signed in are saved to your history, the same as on the website, and analyses run without an account are not saved.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>What it keeps on your device.</strong> The extension does not save your text or results in your browser. The only data it relies on is the website&rsquo;s cookies described below.
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>Permissions.</strong> The extension asks for access to neurocontext.app (to send your requests and use your login), access to the sites you visit (to show the highlight button when you select text), and access to the active tab when you click the extension icon (to read a PDF open in that tab).
+          </p>
+          <p style={{ ...bodyText, marginTop: "0.75rem" }}>
+            <strong>How I use this data.</strong> I use the information the extension sends only to provide NeuroContext&rsquo;s features: analyzing your text, tracking credits, and saving your history. I do not sell it, I do not use it for advertising, and I do not use it for anything unrelated to the extension. I only look at submitted text when it is needed to fix a problem, prevent abuse, or comply with the law.
           </p>
         </section>
 
@@ -68,7 +96,7 @@ export default function Privacy() {
         <section>
           <h2 style={sectionHeading}>Cookies</h2>
           <p style={bodyText}>
-            I use two cookies. One keeps you signed in (a session cookie that lasts up to 7 days). The other gives anonymous visitors a random ID so I can track their weekly credits. I do not use advertising or third-party tracking cookies.
+            I use two cookies, and the extension uses the same ones when it talks to neurocontext.app. One keeps you signed in (a session cookie that lasts up to 7 days). The other gives anonymous visitors a random ID so I can track their weekly credits. I do not use advertising or third-party tracking cookies.
           </p>
         </section>
 
