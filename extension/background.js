@@ -1,5 +1,4 @@
-// Development build: points at the local dev server. Change to https://neurocontext.app for release.
-const API_BASE = "http://localhost:3000";
+const API_BASE = "https://neurocontext.app";
 
 // All API calls go through this service worker. Content scripts run on the page's origin, so
 // their requests would be blocked by CORS. The worker's origin is the one the server allows.
@@ -19,7 +18,7 @@ async function callApi(path, { body, form }) {
   try {
     res = await fetch(`${API_BASE}${path}`, init);
   } catch {
-    throw Object.assign(new Error("Couldn't reach NeuroContext. Is the dev server running?"), {});
+    throw Object.assign(new Error("Couldn't reach NeuroContext. Check your internet connection and try again."), {});
   }
 
   let data = {};
