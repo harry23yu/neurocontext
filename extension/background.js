@@ -89,7 +89,7 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
     }
   }
 
-  return { explanations: explained.explanations, credits };
+  return { summary, explanations: explained.explanations, credits };
 }
 
 async function fetchCredits() {

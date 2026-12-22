@@ -94,17 +94,29 @@ function escapeHtml(value) {
     .replaceAll(">", "&gt;");
 }
 
-function renderResults(items) {
-  if (!items || items.length === 0) {
-    resultBox.textContent = "No implicit language found.";
-    return;
+// Shows the summary and key points (longer text and PDF modes), then the implicit language, like the website.
+function renderResults(items, summary) {
+  let html = "";
+  if (summary) {
+    html += `<div class="heading">Summary</div><p class="summary">${escapeHtml(summary.summary)}</p>`;
+    if (summary.keyPoints?.length) {
+      html += `<div class="heading">Key Points</div><ul class="points">${summary.keyPoints
+        .map((point) => `<li>${escapeHtml(point)}</li>`)
+        .join("")}</ul>`;
+    }
   }
-  resultBox.innerHTML = items
-    .map(
-      (item) =>
-        `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
-    )
-    .join("");
+  if (!items || items.length === 0) {
+    html += `<div>No implicit language found.</div>`;
+  } else {
+    html += `<div class="heading">Implicit Language in the Text</div>`;
+    html += items
+      .map(
+        (item) =>
+          `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
+      )
+      .join("");
+  }
+  resultBox.innerHTML = html;
 }
 
 // Sends a request to the background worker and shows the result, with the button disabled meanwhile.
@@ -118,7 +130,7 @@ async function runAnalysis(button, message) {
   try {
     const response = await chrome.runtime.sendMessage(message);
     if (!response?.ok) return showError(response?.error ?? "Something went wrong.");
-    renderResults(response.explanations);
+    renderResults(response.explanations, response.summary);
     renderMeter(response.credits);
   } catch {
     showError("Couldn't reach the extension. Reload it and try again.");

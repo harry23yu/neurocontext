@@ -45,6 +45,10 @@
       .count.over { color: #f88; }
       .note { margin-bottom: 8px; color: #e8c170; font-size: 12px; line-height: 1.4; }
       .status { color: #f88; margin-top: 8px; font-size: 13px; }
+      .heading { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #4dd0c4; }
+      .summary { margin: 0; font-size: 13px; line-height: 1.5; }
+      .points { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+      .note-none { margin-top: 8px; font-size: 13px; }
       .item { margin-top: 8px; padding: 6px; background: #1c1c1c; border-radius: 4px; }
       [hidden] { display: none !important; }
     </style>
@@ -210,18 +214,30 @@
     resultsEl.innerHTML = "";
   }
 
-  function renderResults(explanations) {
+  // Shows the summary and key points (longer text and PDF modes), then the implicit language, like the website.
+  function renderResults(explanations, summary) {
     statusEl.textContent = "";
-    if (!explanations || explanations.length === 0) {
-      resultsEl.textContent = "No implicit language found.";
-      return;
+    let html = "";
+    if (summary) {
+      html += `<div class="heading">Summary</div><p class="summary">${escapeHtml(summary.summary)}</p>`;
+      if (summary.keyPoints?.length) {
+        html += `<div class="heading">Key Points</div><ul class="points">${summary.keyPoints
+          .map((point) => `<li>${escapeHtml(point)}</li>`)
+          .join("")}</ul>`;
+      }
     }
-    resultsEl.innerHTML = explanations
-      .map(
-        (item) =>
-          `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
-      )
-      .join("");
+    if (!explanations || explanations.length === 0) {
+      html += `<div class="note-none">No implicit language found.</div>`;
+    } else {
+      html += `<div class="heading">Implicit Language in the Text</div>`;
+      html += explanations
+        .map(
+          (item) =>
+            `<div class="item"><strong>${escapeHtml(item.phrase)}</strong> (${escapeHtml(item.type)})<br>${escapeHtml(item.explanation)}</div>`,
+        )
+        .join("");
+    }
+    resultsEl.innerHTML = html;
   }
 
   function openPanel(text) {
@@ -310,7 +326,7 @@
     try {
       const response = await chrome.runtime.sendMessage(payload);
       if (!response?.ok) return showStatus(response?.error ?? "Something went wrong.");
-      renderResults(response.explanations);
+      renderResults(response.explanations, response.summary);
       renderMeter(response.credits);
     } catch {
       showStatus("Couldn't reach the extension. Reload it and try again.");
