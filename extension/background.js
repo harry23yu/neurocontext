@@ -1,4 +1,4 @@
-const API_BASE = "https://neurocontext.app";
+const API_BASE = "https://www.neurocontext.app";
 
 // All API calls go through this service worker. Content scripts run on the page's origin, so
 // their requests would be blocked by CORS. The worker's origin is the one the server allows.

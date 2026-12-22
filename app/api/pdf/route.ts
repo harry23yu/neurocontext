@@ -1,3 +1,6 @@
+// Must come before "pdf-parse": it sets up DOMMatrix, which pdf-parse needs when it loads, and
+// it makes the deployed function include the @napi-rs/canvas files. Without it, /api/pdf crashes on Vercel.
+import "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 import { extensionPreflight, withExtensionCors } from "@/app/lib/cors";
 import { checkRateLimit } from "@/app/lib/rate-limit";
