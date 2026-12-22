@@ -155,36 +155,25 @@ export default function Home() {
         throw new Error(pdfData.error || "Something went wrong");
       }
 
-      const summarizeRes = await fetch("/api/summarize", {
+      // One request charges the credits once and refunds them if either part fails, so a failure shows no partial result.
+      const analyzeRes = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: pdfData.text, mode: "pdf" }),
       });
-      const summarizeData = await summarizeRes.json();
+      const analyzeData = await analyzeRes.json();
 
-      if (!summarizeRes.ok) {
-        throw new ApiError(summarizeData.error || "Something went wrong", summarizeData.code, summarizeData.anonymous);
+      if (!analyzeRes.ok) {
+        throw new ApiError(analyzeData.error || "Something went wrong", analyzeData.code, analyzeData.anonymous);
       }
 
-      setPdfSummary(summarizeData);
-
-      const explainRes = await fetch("/api/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: pdfData.text, mode: "pdf" }),
-      });
-      const explainData = await explainRes.json();
-
-      if (!explainRes.ok) {
-        throw new ApiError(explainData.error || "Something went wrong", explainData.code, explainData.anonymous);
-      }
-
-      setPdfExplanations(explainData.explanations);
+      setPdfSummary(analyzeData.summary);
+      setPdfExplanations(analyzeData.explanations);
       saveHistory({
         mode: "pdf",
         inputText: pdfData.text,
-        resultSummary: summarizeData,
-        resultExplanations: explainData.explanations,
+        resultSummary: analyzeData.summary,
+        resultExplanations: analyzeData.explanations,
       });
     } catch (err) {
       setPdfError(err instanceof Error ? err.message : "Something went wrong");
@@ -243,38 +232,27 @@ export default function Home() {
         throw new Error(`Text can't be longer than ${CONTEXT_MAX_CHARS.toLocaleString("en-US")} characters (${contextText.length} characters).`);
       }
 
-      const summarizeRes = await fetch("/api/summarize", {
+      // One request charges the credits once and refunds them if either part fails, so a failure shows no partial result.
+      const analyzeRes = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: contextText, context: contextDescription, mode: "context" }),
       });
-      const summarizeData = await summarizeRes.json();
+      const analyzeData = await analyzeRes.json();
 
-      if (!summarizeRes.ok) {
-        throw new ApiError(summarizeData.error || "Something went wrong", summarizeData.code, summarizeData.anonymous);
+      if (!analyzeRes.ok) {
+        throw new ApiError(analyzeData.error || "Something went wrong", analyzeData.code, analyzeData.anonymous);
       }
 
-      setContextSummary(summarizeData);
-
-      const explainRes = await fetch("/api/explain", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: contextText, context: contextDescription, mode: "context" }),
-      });
-      const explainData = await explainRes.json();
-
-      if (!explainRes.ok) {
-        throw new ApiError(explainData.error || "Something went wrong", explainData.code, explainData.anonymous);
-      }
-
-      setContextExplanations(explainData.explanations);
+      setContextSummary(analyzeData.summary);
+      setContextExplanations(analyzeData.explanations);
       setContextSubmitted(true);
       saveHistory({
         mode: "context",
         inputText: contextText,
         inputContext: contextDescription,
-        resultSummary: summarizeData,
-        resultExplanations: explainData.explanations,
+        resultSummary: analyzeData.summary,
+        resultExplanations: analyzeData.explanations,
       });
     } catch (err) {
       setContextError(err instanceof Error ? err.message : "Something went wrong");
@@ -419,7 +397,7 @@ export default function Home() {
         </div>
       )}
 
-      {pdfSummary && pdfExplanations.length === 0 && !pdfLoading && <p className={styles.noImplicit}>No implicit language found.</p>}
+      {pdfSummary && pdfExplanations.length === 0 && !pdfLoading && !pdfError && <p className={styles.noImplicit}>No implicit language found.</p>}
 
       {pdfExplanations.length > 0 && (
         <div className={styles.resultsSection}>
@@ -458,7 +436,7 @@ export default function Home() {
         </div>
       )}
 
-      {contextSummary && contextExplanations.length === 0 && !contextLoading && <p className={styles.noImplicit}>No implicit language found.</p>}
+      {contextSummary && contextExplanations.length === 0 && !contextLoading && !contextError && <p className={styles.noImplicit}>No implicit language found.</p>}
 
       {contextExplanations.length > 0 && (
         <div className={styles.resultsSection}>

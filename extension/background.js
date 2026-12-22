@@ -44,7 +44,8 @@ function base64ToBytes(base64) {
   return bytes;
 }
 
-// Mirrors the website's flow: text uses only /api/explain. Context and PDF also call /api/summarize.
+// Mirrors the website's flow: text uses /api/explain. Context and PDF use /api/analyze, which returns the
+// summary and the implicit language together and refunds the credits if either part fails.
 async function analyze({ mode, text, context, pdfBase64, pdfName }) {
   let inputText = text;
   if (mode === "pdf") {
@@ -58,10 +59,14 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
   if (context) body.context = context;
 
   let summary;
-  if (mode !== "text") {
-    summary = await callApi("/api/summarize", { body });
+  let explanations;
+  if (mode === "text") {
+    explanations = (await callApi("/api/explain", { body })).explanations;
+  } else {
+    const result = await callApi("/api/analyze", { body });
+    summary = result.summary;
+    explanations = result.explanations;
   }
-  const explained = await callApi("/api/explain", { body });
 
   // Sent back with every result so the popup and panel can update the meter. It also says whether
   // the user is signed in on the website, which is what decides if the result is saved.
@@ -81,7 +86,7 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
           inputText,
           inputContext: context ?? null,
           resultSummary: summary,
-          resultExplanations: explained.explanations,
+          resultExplanations: explanations,
         },
       });
     } catch {
@@ -89,7 +94,7 @@ async function analyze({ mode, text, context, pdfBase64, pdfName }) {
     }
   }
 
-  return { summary, explanations: explained.explanations, credits };
+  return { summary, explanations, credits };
 }
 
 async function fetchCredits() {
