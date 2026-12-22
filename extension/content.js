@@ -74,7 +74,7 @@
         <div class="count"></div>
       </div>
       <div class="context-area" hidden>
-        <input class="context" placeholder="Where is this from? (for example, a news article)" />
+        <input class="context" placeholder="Where is this from? (optional, e.g. a news article)" />
       </div>
       <div class="pdf-area" hidden>
         <input class="file" type="file" accept="application/pdf" />
@@ -301,8 +301,7 @@
       payload.text = text;
       if (mode === "context") {
         const context = contextEl.value.trim();
-        if (!context) return showStatus("Add where this text is from.");
-        payload.context = context;
+        if (context) payload.context = context;
       }
     }
 
